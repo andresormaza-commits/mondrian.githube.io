@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mondrian — Pinta con tus Manos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+    --m-black: #f4f1ea;
+    --m-deep:  #ffffff;
+    --m-night: #f0ece3;
+    --m-white: #0a0a0a;
+    --m-bone:  #2a2a28;
+    --m-red: #d62828;
+    --m-blue: #1d3fb3;
+    --m-yellow: #f4c20d;
+    --m-amber: #b8860b;
+    --m-dim: #8a877f;
+    --m-mid: #5a5752;
+    --m-faint: rgba(10, 10, 10, 0.10);
+    --font-body: 'Jost', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+    width: 100%; height: 100vh; overflow: hidden;
+    background: var(--m-deep); color: var(--m-white);
+    font-family: var(--font-body); font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: 0.015em;
+}
+
+.hidden { display: none !important; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+
+#global-cursor {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    pointer-events: none; z-index: 9999;
+}
+
+/* ============================================================
+   INTRO
+   ============================================================ */
+.intro {
+    position: fixed; inset: 0; background: var(--m-deep); z-index: 100;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 6vh 7vw; gap: 4vh;
+    overflow-y: auto; overflow-x: hidden;
+    animation: fadeIn 0.8s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.intro-top { display: flex; justify-content: space-between; align-items: center; }
+.intro-mark { display: flex; align-items: center; gap: 16px; }
+.intro-mark-sq { width: 12px; height: 12px; background: var(--m-red); }
+.intro-mark-label { font-size: 17px; font-weight: 700; letter-spacing: 0.42em; color: var(--m-bone); text-transform: uppercase; }
+.intro-meta { font-size: 17px; font-weight: 600; letter-spacing: 0.32em; color: var(--m-mid); text-transform: uppercase; }
+
+.intro-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6vh; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+.intro-title-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 4vw; padding-bottom: 4vh; border-bottom: 1px solid var(--m-faint); }
+.intro-overline { font-size: 18px; font-weight: 700; letter-spacing: 0.5em; color: var(--m-mid); text-transform: uppercase; margin-bottom: 18px; }
+.intro-title { font-size: clamp(64px, 10vw, 160px); font-weight: 600; line-height: 0.9; letter-spacing: -0.025em; color: var(--m-white); }
+.intro-tagline { max-width: 340px; font-size: 22px; font-weight: 500; line-height: 1.45; color: var(--m-bone); text-align: right; padding-bottom: 14px; }
+
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--m-faint); }
+.card { background: var(--m-deep); padding: 36px 32px; display: flex; flex-direction: column; gap: 16px; position: relative; }
+.card::before { content: ""; position: absolute; top: 0; left: 32px; width: 32px; height: 3px; }
+.card-1::before { background: var(--m-white); }
+.card-2::before { background: var(--m-red); }
+.card-3::before { background: var(--m-yellow); }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; }
+.card-num { font-size: 18px; font-weight: 700; color: var(--m-mid); letter-spacing: 0.28em; }
+.card-tag { font-size: 16px; font-weight: 700; letter-spacing: 0.38em; color: var(--m-mid); text-transform: uppercase; }
+.card-icon { height: 64px; display: flex; align-items: center; margin: 4px 0; }
+.card-icon svg { width: 60px; height: 60px; stroke: var(--m-bone); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.card-icon .fill-red    { fill: var(--m-red);    stroke: none; }
+.card-icon .fill-blue   { fill: var(--m-blue);   stroke: none; }
+.card-icon .fill-yellow { fill: var(--m-yellow); stroke: none; }
+.card-icon .fill-bone   { fill: var(--m-bone);   stroke: none; }
+.card-title { font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--m-white); letter-spacing: -0.01em; }
+.card-text { font-size: 20px; font-weight: 500; line-height: 1.5; color: var(--m-bone); }
+.card-text strong { color: var(--m-white); font-weight: 700; }
+
+/* Card 1 — celda se rellena */
+@keyframes fillCell { 0%,12% {opacity:0} 28%,70% {opacity:1} 86%,100% {opacity:0} }
+.card-1 .anim-fill { animation: fillCell 3.4s ease-in-out infinite; }
+
+/* Card 2 — mano abierta se cierra en puño y agarra */
+@keyframes fingerCurl {
+    0%, 18%   { transform: scaleY(1); }
+    42%, 100% { transform: scaleY(0.28); }
+}
+.card-2 .finger {
+    transform-box: fill-box; transform-origin: 50% 100%;
+    animation: fingerCurl 3s ease-in-out infinite;
+}
+@keyframes grabChip {
+    0%, 18%  { transform: translateY(0) scale(1); opacity: 0.45; }
+    42%      { transform: translateY(0) scale(0.85); opacity: 1; }
+    70%, 100%{ transform: translateY(-8px) scale(0.85); opacity: 1; }
+}
+.card-2 .grab-chip {
+    animation: grabChip 3s ease-in-out infinite;
+    transform-origin: center; transform-box: fill-box;
+}
+
+/* Card 3 — punto cae y rellena celda */
+@keyframes carryDot {
+    0%       { transform: translate(-12px, -8px); opacity: 0; }
+    15%      { opacity: 1; }
+    45%      { transform: translate(0, 0); opacity: 1; }
+    58%, 100%{ transform: translate(0, 0); opacity: 0; }
+}
+.card-3 .carry-dot { animation: carryDot 3.2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes paintCell { 0%,50% {opacity:0} 60%,88% {opacity:1} 100% {opacity:0} }
+.card-3 .paint-cell { animation: paintCell 3.2s ease-in-out infinite; }
+
+.intro-bot { display: flex; justify-content: space-between; align-items: flex-end; }
+.intro-cam-row { display: flex; align-items: center; gap: 20px; }
+.intro-cam-box {
+    position: relative; width: 150px; aspect-ratio: 4/3;
+    background: var(--m-black); border: 1px solid var(--m-faint);
+    overflow: hidden; flex-shrink: 0;
+}
+#intro-webcam {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; transform: scaleX(-1);
+    opacity: 0.9; filter: contrast(1.05);
+}
+.intro-cam-box.live::before {
+    content: ""; position: absolute; top: 8px; right: 9px;
+    width: 6px; height: 6px; border-radius: 50%; background: var(--m-red);
+    z-index: 3; animation: blink 1.8s ease-in-out infinite;
+}
+.intro-cam-label {
+    position: absolute; bottom: 6px; left: 8px; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.25em; color: var(--m-white); background: rgba(255,255,255,0.82);
+    padding: 3px 8px; text-transform: uppercase; z-index: 3;
+}
+.intro-cam-hint { font-size: 18px; font-weight: 700; letter-spacing: 0.18em; color: var(--m-mid); text-transform: uppercase; line-height: 1.5; max-width: 240px; }
+
+.btn-start {
+    position: relative; overflow: hidden;
+    background: transparent; border: 2px solid var(--m-white); color: var(--m-white);
+    padding: 22px 60px; font-family: inherit; font-size: 18px; font-weight: 700;
+    letter-spacing: 0.38em; text-transform: uppercase; transition: all 0.4s;
+}
+.btn-start::before { content: ""; position: absolute; inset: 0; background: var(--m-white); transform: translateX(-101%); transition: transform 0.4s; }
+.btn-start:hover::before { transform: translateX(0); }
+.btn-start span { position: relative; z-index: 2; transition: color 0.4s; }
+.btn-start:hover span { color: var(--m-deep); }
+.btn-start.charging { color: var(--m-white); }
+.btn-start .charge-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: var(--m-white); z-index: 1; transition: width 0.08s linear;
+}
+.btn-start.charging span { color: var(--m-deep); }
+.intro-err { color: var(--m-red); font-size: 14px; font-weight: 600; letter-spacing: 0.12em; line-height: 1.55; max-width: 380px; text-align: right; margin-top: 12px; }
+
+@media (max-width: 900px) {
+    .cards { grid-template-columns: 1fr; }
+    .intro-title-row { flex-direction: column; align-items: flex-start; }
+    .intro-tagline { text-align: left; }
+    .intro-bot { flex-direction: column; gap: 20px; align-items: stretch; }
+}
+
+/* ============================================================
+   STAGE
+   ============================================================ */
+.stage { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; background: var(--m-deep); animation: fadeIn 0.8s ease; overflow: hidden; }
+
+.head { display: flex; justify-content: space-between; align-items: center; padding: 22px 40px; min-height: 68px; border-bottom: 1px solid var(--m-faint); }
+.head-l { display: flex; align-items: center; gap: 22px; }
+.head-mark { width: 16px; height: 16px; background: var(--m-red); }
+.head-title { font-size: 20px; font-weight: 800; letter-spacing: 0.42em; color: var(--m-white); text-transform: uppercase; }
+.head-r { display: flex; align-items: center; gap: 20px; }
+.head-status { font-size: 17px; font-weight: 700; letter-spacing: 0.26em; color: var(--m-mid); text-transform: uppercase; transition: color 0.4s; }
+.head-status.loading { color: var(--m-amber); }
+.head-status.ready { color: var(--m-bone); }
+.head-status.active { color: var(--m-amber); }
+.head-status.error { color: var(--m-red); }
+
+.area { display: flex; align-items: center; justify-content: center; padding: 30px 36px 44px; min-height: 0; overflow: hidden; }
+/* align-items: flex-start so both palettes sit at the TOP of the paint row,
+   leaving generous breathing room at the bottom before the footer.
+   The frame is explicitly re-centered below. */
+.paint-row { display: flex; align-items: flex-start; gap: clamp(36px, 5vw, 72px); max-width: 100%; }
+
+/* LEFT PALETTE — colors in 2-column grid, labels below.
+   Row-gap is now generous so labels never overlap the next chip. */
+.palette-colors {
+    display: grid; grid-template-columns: repeat(2, auto);
+    column-gap: clamp(44px, 4vw, 60px); row-gap: 78px;
+    align-items: center; justify-items: center;
+    padding: 18px 4px 50px;
+}
+.palette-colors .chip:last-child { grid-column: 1 / -1; }
+
+.chip {
+    width: 96px; height: 96px; position: relative; cursor: pointer;
+    transition: transform 0.25s, box-shadow 0.25s;
+    box-shadow:
+        0 0 0 1px rgba(10,10,10,0.12),
+        0 0 0 5px var(--m-deep),
+        0 0 0 6px rgba(10,10,10,0.08),
+        0 14px 28px -6px rgba(0,0,0,0.18);
+}
+.chip[data-c="RED"]    { background: var(--m-red); }
+.chip[data-c="BLUE"]   { background: var(--m-blue); }
+.chip[data-c="YELLOW"] { background: var(--m-yellow); }
+.chip[data-c="BLACK"]  { background: #0a0a0a; border: 1px solid rgba(10,10,10,0.2); }
+.chip[data-c="WHITE"]  { background: #ffffff; border: 1px solid rgba(10,10,10,0.2); }
+.chip-label {
+    position: absolute; bottom: -34px; left: 50%; transform: translateX(-50%);
+    font-size: 19px; font-weight: 700; letter-spacing: 0.24em; color: var(--m-bone);
+    text-transform: uppercase; white-space: nowrap; transition: color 0.3s;
+}
+.chip.hover .chip-label { color: var(--m-white); font-weight: 800; }
+.chip.hover {
+    transform: scale(1.18);
+    box-shadow:
+        0 0 0 1px rgba(10,10,10,0.35),
+        0 0 0 5px var(--m-deep),
+        0 0 0 6px rgba(10,10,10,0.3),
+        0 24px 48px -8px rgba(0,0,0,0.28);
+}
+.chip.taken { opacity: 0.2; transform: scale(0.82); }
+
+/* RIGHT PALETTE — work info + action chips with labels ON THE RIGHT.
+   Labels-on-right fixes the previous overlap where "Nuevo" label was
+   underneath the "Capturar" chip and got visually cut. */
+.palette-right {
+    display: flex; flex-direction: column; align-items: flex-start;
+    gap: 26px; padding-top: 4px;
+}
+
+.work-info {
+    width: 260px; max-width: 260px;
+    opacity: 0; transform: translateY(-6px); transition: opacity 0.5s, transform 0.5s;
+}
+.work-info.show { opacity: 1; transform: translateY(0); }
+.work-info-tag { font-size: 16px; font-weight: 800; letter-spacing: 0.32em; color: var(--m-mid); text-transform: uppercase; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
+.work-info-tag::before { content: ""; width: 26px; height: 2px; background: var(--m-red); }
+.work-info-title { font-size: 24px; font-weight: 700; line-height: 1.2; color: var(--m-white); margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--m-faint); letter-spacing: -0.005em; }
+.work-info-data { display: flex; flex-direction: column; gap: 12px; }
+.wi-row { display: flex; flex-direction: column; gap: 5px; }
+.wi-row dt { font-size: 14px; font-weight: 700; letter-spacing: 0.28em; color: var(--m-mid); text-transform: uppercase; }
+.wi-row dd { font-size: 20px; font-weight: 600; letter-spacing: 0.02em; color: var(--m-white); }
+.wi-row:first-child dd { color: var(--m-amber); font-weight: 700; }
+
+/* Action chip with side label */
+.action-chip-wrap {
+    display: flex; align-items: center; gap: 22px;
+    cursor: pointer;
+}
+.action-chip {
+    width: 88px; height: 88px; flex-shrink: 0;
+    background: var(--m-night); border: 1px solid var(--m-faint);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.25s; color: var(--m-bone);
+    box-shadow:
+        0 0 0 1px rgba(10,10,10,0.05),
+        0 0 0 5px var(--m-deep),
+        0 0 0 6px rgba(10,10,10,0.05),
+        0 14px 28px -6px rgba(0,0,0,0.12);
+}
+.action-chip-wrap.hover .action-chip {
+    transform: scale(1.12);
+    border-color: var(--m-white);
+    color: var(--m-white);
+    box-shadow:
+        0 0 0 1px rgba(10,10,10,0.35),
+        0 0 0 5px var(--m-deep),
+        0 0 0 6px rgba(10,10,10,0.3),
+        0 24px 48px -8px rgba(0,0,0,0.28);
+}
+.action-chip-wrap.flash .action-chip {
+    background: var(--m-white); color: var(--m-deep);
+}
+.action-chip-label {
+    font-size: 22px; font-weight: 700; letter-spacing: 0.22em;
+    color: var(--m-bone); text-transform: uppercase; white-space: nowrap;
+    transition: color 0.3s, font-weight 0.3s;
+}
+.action-chip-wrap.hover .action-chip-label { color: var(--m-white); font-weight: 800; }
+.action-chip svg {
+    width: 38px; height: 38px;
+    stroke: currentColor; fill: none; stroke-width: 1.7;
+    stroke-linecap: round; stroke-linejoin: round;
+}
+
+.frame-wrap { position: relative; flex-shrink: 0; align-self: center; }
+.frame {
+    width: min(60vh, 40vw, 560px); aspect-ratio: 1/1; position: relative;
+    background: #ffffff;
+    box-shadow:
+        0 0 0 1px rgba(10,10,10,0.22),
+        0 0 0 6px var(--m-deep),
+        0 0 0 7px rgba(10,10,10,0.12),
+        0 40px 80px -20px rgba(0,0,0,0.25);
+    overflow: hidden;
+}
+#grid-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+@media (max-width: 1300px) {
+    .work-info { width: 220px; max-width: 220px; }
+    .work-info-title { font-size: 21px; }
+    .wi-row dd { font-size: 18px; }
+    .action-chip-label { font-size: 19px; }
+}
+
+/* FOOTER */
+.foot {
+    display: grid; grid-template-columns: 1fr 240px 1fr; gap: clamp(20px, 3vw, 36px);
+    padding: 24px 40px; border-top: 1px solid var(--m-faint); align-items: center;
+}
+
+.panel {
+    display: flex; flex-direction: column; gap: 14px;
+    padding: 18px 24px; border: 1px solid var(--m-faint);
+    background: var(--m-night); position: relative;
+}
+.panel-l::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 5px; background: var(--m-bone); opacity: 0.3; transition: all 0.3s;
+}
+.panel-r::after {
+    content: ""; position: absolute; right: 0; top: 0; bottom: 0;
+    width: 5px; background: var(--m-bone); opacity: 0.3; transition: all 0.3s;
+}
+.panel-l.hold-RED::before    { background: var(--m-red);    opacity: 1; }
+.panel-l.hold-BLUE::before   { background: var(--m-blue);   opacity: 1; }
+.panel-l.hold-YELLOW::before { background: var(--m-yellow); opacity: 1; }
+.panel-l.hold-BLACK::before  { background: #0a0a0a;  opacity: 1; }
+.panel-l.hold-WHITE::before  { background: var(--m-mid);  opacity: 1; }
+.panel-r.active::after { opacity: 1; }
+
+.panel-head { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; letter-spacing: 0.26em; text-transform: uppercase; color: var(--m-white); }
+.panel-r .panel-head { justify-content: flex-end; }
+.panel-body { display: flex; align-items: baseline; gap: 12px; font-size: 17px; font-weight: 600; letter-spacing: 0.16em; color: var(--m-bone); text-transform: uppercase; }
+.panel-r .panel-body { justify-content: flex-end; }
+.panel-big { font-size: 50px; color: var(--m-white); font-weight: 600; letter-spacing: -0.015em; line-height: 1; }
+.panel-unit { color: var(--m-mid); font-weight: 600; }
+.panel-sub { font-size: 16px; font-weight: 700; letter-spacing: 0.26em; color: var(--m-dim); text-transform: uppercase; }
+.panel-r .panel-sub { text-align: right; }
+.panel-sub.on { color: var(--m-amber); }
+
+.cam-box {
+    position: relative; width: 240px; aspect-ratio: 4/3;
+    background: var(--m-black); border: 1px solid var(--m-faint);
+    overflow: hidden; justify-self: center;
+}
+#webcam {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; transform: scaleX(-1);
+    opacity: 0.85; filter: contrast(1.05);
+}
+#cam-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cam-label {
+    position: absolute; bottom: 10px; left: 12px; font-size: 14px; font-weight: 700;
+    letter-spacing: 0.28em; color: var(--m-white); background: rgba(255,255,255,0.82);
+    padding: 4px 10px; text-transform: uppercase; z-index: 3;
+}
+.cam-box::before {
+    content: ""; position: absolute; top: 9px; right: 11px;
+    width: 8px; height: 8px; border-radius: 50%; background: var(--m-red);
+    z-index: 3; animation: blink 1.8s ease-in-out infinite;
+}
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+/* CAPTURE MODAL */
+.cap-overlay {
+    position: fixed; inset: 0;
+    background: rgba(255,255,255,0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    z-index: 2000; display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.4s;
+}
+.cap-overlay.visible { opacity: 1; pointer-events: auto; }
+.cap-modal {
+    max-width: 940px; width: 92%; display: grid;
+    grid-template-columns: 1fr 280px; gap: 40px; align-items: center;
+    transform: translateY(16px); transition: transform 0.5s;
+}
+.cap-overlay.visible .cap-modal { transform: translateY(0); }
+.cap-preview {
+    aspect-ratio: 1/1; background: var(--m-deep);
+    box-shadow: 0 0 0 1px rgba(10,10,10,0.18), 0 0 0 8px var(--m-deep),
+                0 0 0 9px rgba(10,10,10,0.1), 0 40px 80px -20px rgba(0,0,0,0.25);
+}
+#cap-canvas { width: 100%; height: 100%; display: block; }
+.cap-side { display: flex; flex-direction: column; gap: 26px; }
+.cap-overline { font-size: 17px; font-weight: 800; letter-spacing: 0.4em; color: var(--m-mid); text-transform: uppercase; }
+.cap-title { font-size: 36px; font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; color: var(--m-white); word-break: break-word; hyphens: auto; }
+.cap-meta { font-size: 17px; font-weight: 500; line-height: 1.85; color: var(--m-bone); padding: 18px 0; border-top: 1px solid var(--m-faint); border-bottom: 1px solid var(--m-faint); }
+.cap-row { display: flex; justify-content: space-between; gap: 16px; }
+.cap-row span:first-child { color: var(--m-mid); text-transform: uppercase; font-size: 14px; font-weight: 700; letter-spacing: 0.2em; }
+.cap-row span:last-child { color: var(--m-white); font-weight: 700; font-size: 17px; }
+.cap-actions { display: flex; flex-direction: column; gap: 14px; }
+.cap-btn {
+    padding: 20px 24px; border: 2px solid var(--m-white); color: var(--m-white);
+    font-family: inherit; font-size: 17px; font-weight: 800; letter-spacing: 0.26em; text-transform: uppercase;
+    transition: all 0.3s; position: relative; overflow: hidden;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.cap-btn::before { content: ""; position: absolute; inset: 0; background: var(--m-white); transform: translateX(-101%); transition: transform 0.3s; }
+.cap-btn:hover::before, .cap-btn.hand-hover::before { transform: translateX(0); }
+.cap-btn span { position: relative; z-index: 2; transition: color 0.3s; }
+.cap-btn:hover span, .cap-btn.hand-hover span { color: var(--m-deep); }
+.cap-btn.hand-hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 1px rgba(10,10,10,0.4), 0 16px 32px -8px rgba(0,0,0,0.2);
+}
+.cap-btn.secondary { border-color: var(--m-faint); color: var(--m-mid); }
+.cap-btn.secondary::before { background: var(--m-faint); }
+.cap-btn.secondary:hover span, .cap-btn.secondary.hand-hover span { color: var(--m-bone); }
+
+.flash { position: fixed; inset: 0; background: #ffffff; z-index: 1500; opacity: 0; pointer-events: none; }
+.flash.flashing { animation: flashAnim 0.5s ease; }
+@keyframes flashAnim { 0% { opacity: 0; } 20% { opacity: 0.85; } 100% { opacity: 0; } }
+
+@media (max-width: 1100px) {
+    .area { padding: 20px 22px 26px; }
+    .foot { padding: 18px 22px; }
+    .cam-box { width: 200px; }
+    .chip, .action-chip { width: 82px; height: 82px; }
+    .action-chip-label { font-size: 18px; }
+    .palette-colors { gap: 32px; row-gap: 70px; padding: 12px 4px 40px; }
+    .cap-modal { grid-template-columns: 1fr; max-width: 520px; }
+    .panel-big { font-size: 40px; }
+}
+
+@media (max-height: 760px) {
+    .intro { padding: 3vh 7vw; gap: 2vh; }
+    .intro-mid { gap: 3vh; }
+    .intro-title-row { padding-bottom: 2.5vh; }
+    .card { padding: 24px 26px; gap: 12px; }
+    .card-icon { height: 54px; }
+    .card-icon svg { width: 50px; height: 50px; }
+    .card-title { font-size: 24px; }
+    .card-text { font-size: 17px; }
+    .head { padding: 14px 38px; min-height: 56px; }
+    .head-title { font-size: 17px; }
+    .area { padding: 14px 32px 22px; }
+    .palette-colors { row-gap: 64px; padding: 10px 4px 38px; }
+    .chip, .action-chip { width: 80px; height: 80px; }
+    .chip-label { font-size: 17px; bottom: -30px; }
+    .action-chip-label { font-size: 19px; }
+    .palette-right { gap: 24px; }
+    .work-info-title { font-size: 20px; }
+    .wi-row dd { font-size: 18px; }
+    .foot { padding: 16px 38px; }
+    .panel { padding: 14px 20px; gap: 10px; }
+    .panel-big { font-size: 38px; }
+    .panel-head { font-size: 16px; }
+    .cam-box { width: 200px; }
+}
+@media (max-height: 620px) {
+    .chip, .action-chip { width: 66px; height: 66px; }
+    .palette-colors { row-gap: 48px; column-gap: 36px; }
+    .chip-label { font-size: 15px; bottom: -26px; }
+    .action-chip-label { font-size: 16px; }
+    .work-info { display: none; }
+    .cam-box { width: 170px; }
+    .panel-big { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="global-cursor"></canvas>
+
+<!-- INTRO -->
+<div id="intro" class="intro">
+    <div class="intro-mid">
+        <div class="intro-title-row">
+            <div>
+                <h1 class="intro-title">MONDRIAN</h1>
+            </div>
+            <p class="intro-tagline">Cierra la mano para tomar un color. Ábrela para soltarlo.</p>
+        </div>
+
+        <div class="cards">
+            <article class="card card-1">
+                <header class="card-head"><span class="card-num">01</span><span class="card-tag">Lienzo</span></header>
+                <div class="card-icon">
+                    <svg viewBox="0 0 48 48">
+                        <rect class="anim-fill fill-red" x="20" y="6" width="22" height="14"/>
+                        <rect x="6" y="6" width="36" height="36"/>
+                        <line x1="6" y1="20" x2="42" y2="20"/>
+                        <line x1="20" y1="6" x2="20" y2="42"/>
+                        <line x1="20" y1="32" x2="42" y2="32"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">Obra original</h3>
+                <p class="card-text">Una composición real de Mondrian. Cambia con <strong>Nuevo</strong>.</p>
+            </article>
+
+            <article class="card card-2">
+                <header class="card-head"><span class="card-num">02</span><span class="card-tag">Tomar</span></header>
+                <div class="card-icon">
+                    <svg viewBox="0 0 48 48">
+                        <rect class="grab-chip fill-blue" x="19" y="22" width="10" height="10"/>
+                        <rect class="finger fill-bone" x="17.5" y="12" width="2.6" height="16" rx="1.2"/>
+                        <rect class="finger fill-bone" x="21.5" y="9"  width="2.6" height="19" rx="1.2"/>
+                        <rect class="finger fill-bone" x="25.5" y="9"  width="2.6" height="19" rx="1.2"/>
+                        <rect class="finger fill-bone" x="29.5" y="12" width="2.6" height="16" rx="1.2"/>
+                        <rect class="fill-bone" x="12" y="24" width="6" height="3" rx="1.2"/>
+                        <rect class="fill-bone" x="14" y="27" width="20" height="11" rx="3"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">Toma un color</h3>
+                <p class="card-text">Acerca la mano a una pastilla y <strong>cierra el puño</strong>.</p>
+            </article>
+
+            <article class="card card-3">
+                <header class="card-head"><span class="card-num">03</span><span class="card-tag">Soltar</span></header>
+                <div class="card-icon">
+                    <svg viewBox="0 0 48 48">
+                        <rect class="paint-cell fill-yellow" x="14" y="26" width="20" height="16"/>
+                        <rect x="6" y="6" width="36" height="36"/>
+                        <line x1="6" y1="26" x2="42" y2="26"/>
+                        <line x1="34" y1="6" x2="34" y2="42"/>
+                        <circle class="carry-dot fill-yellow" cx="24" cy="34" r="4"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">Pinta la celda</h3>
+                <p class="card-text">Lleva el puño al lienzo y <strong>abre la mano</strong>.</p>
+            </article>
+        </div>
+    </div>
+
+    <div class="intro-bot">
+        <div class="intro-cam-row">
+            <div class="intro-cam-box" id="intro-cam-box">
+                <video id="intro-webcam" autoplay playsinline muted></video>
+                <span class="intro-cam-label">CÁMARA</span>
+            </div>
+            <p class="intro-cam-hint" id="intro-cam-hint">Cámara…</p>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end;">
+            <button id="btn-start" class="btn-start">
+                <span class="charge-fill" id="charge-fill"></span>
+                <span id="btn-label">Mantén la mano aquí</span>
+            </button>
+            <p id="err" class="intro-err hidden"></p>
+        </div>
+    </div>
+</div>
+
+<!-- STAGE -->
+<main id="stage" class="stage hidden">
+    <header class="head">
+        <div class="head-l">
+            <span class="head-mark"></span>
+            <span class="head-title">MONDRIAN</span>
+        </div>
+        <div class="head-r">
+            <span id="status" class="head-status loading">○ Cargando…</span>
+        </div>
+    </header>
+
+    <section class="area">
+        <div class="paint-row">
+            <div class="palette-colors">
+                <div class="chip" data-c="RED"><span class="chip-label">Rojo</span></div>
+                <div class="chip" data-c="BLUE"><span class="chip-label">Azul</span></div>
+                <div class="chip" data-c="YELLOW"><span class="chip-label">Amarillo</span></div>
+                <div class="chip" data-c="BLACK"><span class="chip-label">Negro</span></div>
+                <div class="chip" data-c="WHITE"><span class="chip-label">Borrar</span></div>
+            </div>
+
+            <div class="frame-wrap">
+                <div class="frame" id="frame">
+                    <canvas id="grid-canvas"></canvas>
+                </div>
+            </div>
+
+            <div class="palette-right">
+                <aside class="work-info" id="work-info">
+                    <div class="work-info-tag">Obra Original</div>
+                    <h3 class="work-info-title" id="work-title">—</h3>
+                    <dl class="work-info-data">
+                        <div class="wi-row"><dt>Año</dt><dd id="work-year">—</dd></div>
+                        <div class="wi-row"><dt>Museo</dt><dd id="work-museum">—</dd></div>
+                        <div class="wi-row"><dt>País</dt><dd id="work-country">—</dd></div>
+                    </dl>
+                </aside>
+                <div class="action-chip-wrap" data-action="new">
+                    <div class="action-chip">
+                        <svg viewBox="0 0 24 24">
+                            <rect x="4" y="4" width="16" height="16"/>
+                            <line x1="4" y1="10" x2="20" y2="10"/>
+                            <line x1="14" y1="4" x2="14" y2="20"/>
+                        </svg>
+                    </div>
+                    <span class="action-chip-label">Nuevo</span>
+                </div>
+                <div class="action-chip-wrap" data-action="capture">
+                    <div class="action-chip">
+                        <svg viewBox="0 0 24 24">
+                            <rect x="3" y="6" width="18" height="14" rx="1"/>
+                            <circle cx="12" cy="13" r="4"/>
+                            <line x1="9" y1="6" x2="10" y2="4"/>
+                            <line x1="15" y1="6" x2="14" y2="4"/>
+                        </svg>
+                    </div>
+                    <span class="action-chip-label">Capturar</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="foot">
+        <div class="panel panel-l" id="panel-l">
+            <div class="panel-head">Color en Mano</div>
+            <div class="panel-body"><span class="panel-big" id="held">—</span></div>
+            <div class="panel-sub" id="held-sub">○ ninguno</div>
+        </div>
+
+        <div class="cam-box">
+            <video id="webcam" autoplay playsinline muted></video>
+            <canvas id="cam-overlay"></canvas>
+            <div class="cam-label">CÁMARA</div>
+        </div>
+
+        <div class="panel panel-r" id="panel-r">
+            <div class="panel-head">Celdas Pintadas</div>
+            <div class="panel-body"><span class="panel-big" id="painted">0</span><span class="panel-unit">de <span id="total">—</span></span></div>
+            <div class="panel-sub" id="painted-sub">○ vacío</div>
+        </div>
+    </footer>
+</main>
+
+<div class="flash" id="flash"></div>
+
+<!-- CAPTURE MODAL -->
+<div class="cap-overlay" id="cap-overlay">
+    <div class="cap-modal">
+        <div class="cap-preview">
+            <canvas id="cap-canvas"></canvas>
+        </div>
+        <div class="cap-side">
+            <div>
+                <p class="cap-overline">Tu Composición</p>
+                <h2 class="cap-title" id="cap-worktitle">Composición Viva</h2>
+            </div>
+            <div class="cap-meta">
+                <div class="cap-row"><span>Obra base</span><span id="cap-base">—</span></div>
+                <div class="cap-row"><span>Celdas</span><span id="cap-cells">—</span></div>
+                <div class="cap-row"><span>Pintadas</span><span id="cap-painted">—</span></div>
+                <div class="cap-row"><span>Fecha</span><span id="cap-date">—</span></div>
+            </div>
+            <div class="cap-actions">
+                <button class="cap-btn" id="cap-dl"><span>Descargar</span><span>↓</span></button>
+                <button class="cap-btn secondary" id="cap-close"><span>Continuar</span><span>→</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/hands.js" crossorigin="anonymous"></script>
+
+<script>
+'use strict';
+
+// ============================================================
+// CONFIG — simplificado: estabilidad real al reposo + tiempo real al moverse.
+//
+// ESTRATEGIA: en versiones anteriores apilamos predicción de velocidad +
+// deadzone + smoothing extra. Eso era el origen del temblor — la predicción
+// amplificaba el ruido de los landmarks. Versión actual quita TODA esa
+// maquinaria y deja solo:
+//   1) filtro de mediana de 3 frames (mata picos atípicos de MediaPipe)
+//   2) One Euro filter MUY agresivo al reposo, MUY suelto al moverse
+//   3) transición suave (no salto) cuando termina el freeze del release
+// ============================================================
+
+// Grab detection (closed fist vs open hand)
+const GRAB_CLOSE = 1.42;
+const GRAB_OPEN  = 1.68;
+const CHIP_HIT_PX = 60;
+const COOLDOWN_MS = 350;
+const GRAB_CONFIRM_CLOSE = 1;
+const GRAB_CONFIRM_OPEN  = 4;
+const RELEASE_MAX_SPEED  = 0.014;
+
+// ---- ONE EURO FILTER ---- el único suavizador en el pipeline.
+//   minCutoff = 0.4 Hz → en reposo el filtro suprime cualquier ruido sobre
+//   esa frecuencia. Concretamente a 30 fps el "α" en reposo es ~0.077, así
+//   que el cursor se mueve a lo sumo el 7.7% del ruido por frame. Si el
+//   ruido del landmark es ±0.002 norm, el cursor solo oscila ±0.00015 norm,
+//   o ~0.15 px en una pantalla 1080 — invisible.
+//   beta = 8.0 → cuando la mano se mueve de verdad, la derivada |edx| dispara
+//   el cutoff hasta decenas de Hz, lo que hace que el cursor siga la mano
+//   casi 1:1 (α ≈ 0.87 → 87% de seguimiento por frame ≈ 1 frame de lag).
+const OE_MIN_CUTOFF = 0.4;
+const OE_BETA       = 8.0;
+const OE_DCUTOFF    = 1.0;
+const SMOOTH_GRAB   = 0.55;
+
+const POINTER_GAIN = 4.5;
+const HOLD_AFTER_LOST_MS = 700;
+
+// Filtro de mediana de 3 frames sobre el landmark crudo. Mata picos de
+// MediaPipe (frames con landmarks desviados sin causa física) antes incluso
+// de que toquen el One Euro.
+const MEDIAN_N = 3;
+
+// Freeze después de soltar un color. Más corto que antes porque ahora hay
+// transición suave: el cursor no salta hacia donde está la mano cuando el
+// freeze termina, sino que se desliza ahí en POST_FREEZE_MS.
+const RELEASE_FREEZE_MS = 280;
+const POST_FREEZE_MS    = 240;
+
+// Anchor adaptativo mientras se carga un color
+const ANCHOR_MIN = 0.08;
+const ANCHOR_MAX = 0.28;
+const ANCHOR_SPEED_REF = 0.10;
+
+const START_HOLD_MS = 3000;
+const START_GRACE_MS = 450;
+
+const COLORS = {
+    RED: '#d62828', BLUE: '#1d3fb3', YELLOW: '#f4c20d',
+    BLACK: '#0a0a0a', WHITE: '#f4f1ea',
+    INK: '#0a0a0a', BONE: '#2a2a28',
+};
+
+let videoTrack = null;
+let sharedStream = null;
+let procCanvas = null, procCtx = null;
+let appPhase = 'intro';
+
+// ============================================================
+// MONDRIAN COMPOSITIONS
+// ============================================================
+const MONDRIAN_WORKS = [
+    { title: 'Composición con rojo, azul y amarillo', year: '1930', museum: 'Kunsthaus Zúrich', country: 'Suiza', v: [0.62, 0.90], h: [0.10, 0.90] },
+    { title: 'Composición II en rojo, azul y amarillo', year: '1929', museum: 'Kunstsammlung NRW', country: 'Alemania', v: [0.55, 0.88], h: [0.12, 0.88] },
+    { title: 'Composición C (n.º III)', year: '1935', museum: 'Tate', country: 'Reino Unido', v: [0.30, 0.74], h: [0.22, 0.74] },
+    { title: 'Composición en rojo, azul, amarillo y gris', year: '1921', museum: 'Toledo Museum of Art', country: 'EE. UU.', v: [0.22, 0.48, 0.80], h: [0.18, 0.55, 0.82] },
+    { title: 'Composición en rojo, azul y amarillo', year: '1937–42', museum: 'MoMA, Nueva York', country: 'EE. UU.', v: [0.18, 0.40, 0.80], h: [0.20, 0.52, 0.84] },
+    { title: 'Tableau I', year: '1921', museum: 'Gemeentemuseum Den Haag', country: 'Países Bajos', v: [0.34, 0.66], h: [0.30, 0.70] }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+const state = {
+    grid: null,
+    handDetected: false,
+    cursorX: 0.5, cursorY: 0.5,
+    targetX: 0.5, targetY: 0.5,
+    moveSpeed: 0, _prevTX: 0.5, _prevTY: 0.5,
+    targetGrab: 2,
+    grabCandidate: false, grabCandidateFrames: 0,
+    pendingClose: false, pendingOpen: false,
+    frozen: false, frozenX: 0.5, frozenY: 0.5,
+    releaseX: 0.5, releaseY: 0.5,
+    handClosed: false, justClosed: false, justOpened: false,
+    heldColor: null,
+    lastSeenAt: 0, visionReady: false, lastActionAt: 0,
+    handScale: 0.2, currentWork: null,
+    startHoverAt: 0, startLeftAt: 0, startProgress: 0,
+    _lastIntroNow: 0,
+    releaseFreezeUntil: 0,
+    releaseFreezeX: 0.5, releaseFreezeY: 0.5,
+    // Transición suave del post-freeze: tras los 280 ms quietos en el punto de
+    // pintura, el cursor se desliza hacia donde la mano está AHORA en otros
+    // 240 ms en vez de saltar de golpe.
+    postFreezeUntil: 0,
+    postFreezeStartX: 0.5, postFreezeStartY: 0.5,
+};
+const smooth = { x: 0.5, y: 0.5, grab: 2, init: false };
+
+// One Euro filter
+class LowPass {
+    constructor() { this.y = null; this.s = null; }
+    filter(x, alpha) {
+        if (this.s == null) this.s = x;
+        else this.s = alpha * x + (1 - alpha) * this.s;
+        this.y = x; return this.s;
+    }
+    hasLast() { return this.s != null; }
+    last() { return this.s; }
+}
+class OneEuro {
+    constructor(minCutoff, beta, dCutoff) {
+        this.minCutoff = minCutoff; this.beta = beta; this.dCutoff = dCutoff;
+        this.xfilt = new LowPass(); this.dxfilt = new LowPass();
+        this.lastTime = null;
+    }
+    alpha(cutoff, dt) {
+        const tau = 1 / (2 * Math.PI * cutoff);
+        return 1 / (1 + tau / dt);
+    }
+    filter(x, tNow) {
+        let dt = 1 / 60;
+        if (this.lastTime != null) { dt = Math.max(0.001, (tNow - this.lastTime) / 1000); }
+        this.lastTime = tNow;
+        const dx = this.xfilt.hasLast() ? (x - this.xfilt.last()) / dt : 0;
+        const edx = this.dxfilt.filter(dx, this.alpha(this.dCutoff, dt));
+        const cutoff = this.minCutoff + this.beta * Math.abs(edx);
+        return this.xfilt.filter(x, this.alpha(cutoff, dt));
+    }
+    reset() { this.xfilt = new LowPass(); this.dxfilt = new LowPass(); this.lastTime = null; }
+}
+let oeX = new OneEuro(OE_MIN_CUTOFF, OE_BETA, OE_DCUTOFF);
+let oeY = new OneEuro(OE_MIN_CUTOFF, OE_BETA, OE_DCUTOFF);
+
+const SCALE_HIST_N = 8;
+const scaleHist = [];
+const POS_HIST_N = 4;
+const cursorHist = [];
+const frozenHist = [];
+let grabSmoothed = null;
+
+// Median filter buffers (raw palm centroid)
+const medianBufX = [];
+const medianBufY = [];
+
+// ============================================================
+// MONDRIAN GRID
+// ============================================================
+class Grid {
+    constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.dpr = window.devicePixelRatio || 1;
+        this.cells = []; this.vlines = []; this.hlines = [];
+        this.lineWeight = 0.014; this.workIndex = -1;
+        this.resize(); this.generate(false);
+    }
+    resize() {
+        const r = this.canvas.getBoundingClientRect();
+        this.canvas.width = r.width * this.dpr;
+        this.canvas.height = r.height * this.dpr;
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.W = r.width; this.H = r.height;
+    }
+    generate(advance = true) {
+        let idx;
+        if (advance) {
+            do { idx = Math.floor(Math.random() * MONDRIAN_WORKS.length); }
+            while (MONDRIAN_WORKS.length > 1 && idx === this.workIndex);
+        } else {
+            idx = Math.floor(Math.random() * MONDRIAN_WORKS.length);
+        }
+        this.workIndex = idx;
+        const work = MONDRIAN_WORKS[idx];
+        state.currentWork = work;
+        const vs = [...work.v].sort((a, b) => a - b);
+        const hs = [...work.h].sort((a, b) => a - b);
+        this.vlines = vs; this.hlines = hs;
+        const xs = [0, ...vs, 1]; const ys = [0, ...hs, 1];
+        this.cells = [];
+        for (let i = 0; i < xs.length - 1; i++) {
+            for (let j = 0; j < ys.length - 1; j++) {
+                const x = xs[i], y = ys[j];
+                const w = xs[i + 1] - xs[i]; const h = ys[j + 1] - ys[j];
+                if (w < 0.01 || h < 0.01) continue;
+                this.cells.push({ x, y, w, h, color: 'WHITE' });
+            }
+        }
+    }
+    cellAt(cx, cy) {
+        if (cx < 0 || cx > 1 || cy < 0 || cy > 1) return -1;
+        for (let i = 0; i < this.cells.length; i++) {
+            const c = this.cells[i];
+            if (cx >= c.x && cx < c.x + c.w && cy >= c.y && cy < c.y + c.h) return i;
+        }
+        return -1;
+    }
+    paint(idx, color) { if (idx < 0 || idx >= this.cells.length) return; this.cells[idx].color = color; }
+    paintedCount() { let n = 0; for (const c of this.cells) if (c.color !== 'WHITE') n++; return n; }
+    render(hoverIdx = -1) {
+        const ctx = this.ctx, W = this.W, H = this.H;
+        const lw = Math.max(2, this.lineWeight * Math.min(W, H));
+        ctx.fillStyle = COLORS.WHITE; ctx.fillRect(0, 0, W, H);
+        for (const c of this.cells) {
+            ctx.fillStyle = COLORS[c.color] || COLORS.WHITE;
+            ctx.fillRect(c.x * W, c.y * H, c.w * W, c.h * H);
+        }
+        if (hoverIdx >= 0 && hoverIdx < this.cells.length) {
+            const c = this.cells[hoverIdx];
+            ctx.save();
+            ctx.fillStyle = 'rgba(10,10,10,0.1)';
+            ctx.fillRect(c.x * W, c.y * H, c.w * W, c.h * H);
+            ctx.strokeStyle = COLORS.BLACK; ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
+            ctx.strokeRect(c.x * W + 4, c.y * H + 4, c.w * W - 8, c.h * H - 8);
+            ctx.restore();
+        }
+        ctx.fillStyle = COLORS.BLACK;
+        for (const v of this.vlines) ctx.fillRect(v * W - lw / 2, 0, lw, H);
+        for (const h of this.hlines) ctx.fillRect(0, h * H - lw / 2, W, lw);
+        ctx.fillRect(0, 0, W, lw); ctx.fillRect(0, H - lw, W, lw);
+        ctx.fillRect(0, 0, lw, H); ctx.fillRect(W - lw, 0, lw, H);
+    }
+}
+
+const refs = {};
+
+// ============================================================
+// EARLY CAMERA
+// ============================================================
+async function requestCameraEarly() {
+    const hint = document.getElementById('intro-cam-hint');
+    const box = document.getElementById('intro-cam-box');
+    const introVideo = document.getElementById('intro-webcam');
+    const lbl = document.getElementById('btn-label');
+    const err = document.getElementById('err');
+
+    try {
+        sharedStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                width:  { ideal: 960 },
+                height: { ideal: 540 },
+                facingMode: 'user',
+                frameRate: { ideal: 30 }
+            },
+            audio: false,
+        });
+        try {
+            const track = sharedStream.getVideoTracks()[0];
+            videoTrack = track;
+            const caps = track.getCapabilities ? track.getCapabilities() : {};
+            const adv = [];
+            if (caps.exposureMode && caps.exposureMode.includes('continuous'))
+                adv.push({ exposureMode: 'continuous' });
+            if (caps.whiteBalanceMode && caps.whiteBalanceMode.includes('continuous'))
+                adv.push({ whiteBalanceMode: 'continuous' });
+            if (caps.focusMode && caps.focusMode.includes('continuous'))
+                adv.push({ focusMode: 'continuous' });
+            if (adv.length) await track.applyConstraints({ advanced: adv });
+        } catch (e) {}
+
+        introVideo.srcObject = sharedStream;
+        try { await introVideo.play(); } catch (e) {}
+        box.classList.add('live');
+        hint.innerHTML = 'Cámara lista.';
+
+        await initVisionForIntro();
+    } catch (e) {
+        err.textContent = 'Cámara denegada. Habilítala y recarga, o haz clic para entrar con ratón.';
+        err.classList.remove('hidden');
+        hint.innerHTML = 'Sin cámara.';
+        lbl.textContent = 'Iniciar';
+    }
+}
+
+// ============================================================
+// VISION SETUP
+// ============================================================
+let hands = null;
+let mpFrameInFlight = false;
+let pumpStarted = false;
+
+function buildProcCanvas(video) {
+    const vw = video.videoWidth || 960;
+    const vh = video.videoHeight || 540;
+    const targetW = 640;
+    const scale = targetW / vw;
+    procCanvas = document.createElement('canvas');
+    procCanvas.width = targetW;
+    procCanvas.height = Math.round(vh * scale);
+    procCtx = procCanvas.getContext('2d', { willReadFrequently: false });
+}
+
+let activeVideoEl = null;
+
+async function initVisionForIntro() {
+    if (typeof Hands === 'undefined') return;
+    activeVideoEl = document.getElementById('intro-webcam');
+    await waitVideoReady(activeVideoEl);
+    buildProcCanvas(activeVideoEl);
+
+    if (!hands) {
+        hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/${file}`
+        });
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 0,
+            minDetectionConfidence: 0.35,
+            minTrackingConfidence: 0.35,
+            selfieMode: true,
+        });
+        hands.onResults(onHandResults);
+        await hands.initialize();
+    }
+    state.visionReady = true;
+    if (!pumpStarted) { pumpStarted = true; pumpFrames(); }
+    requestAnimationFrame(introLoop);
+}
+
+// ============================================================
+// INTRO LOOP
+// ============================================================
+function introLoop() {
+    if (appPhase !== 'intro') return;
+    requestAnimationFrame(introLoop);
+
+    const sinceSeen = performance.now() - state.lastSeenAt;
+    state.handDetected = sinceSeen < HOLD_AFTER_LOST_MS;
+    if (state.handDetected) updateCursorSmoothing();
+
+    ensureGlobalCursorSized();
+
+    const screenX = state.cursorX * window.innerWidth;
+    const screenY = state.cursorY * window.innerHeight;
+
+    const btn = document.getElementById('btn-start');
+    const fill = document.getElementById('charge-fill');
+    const lbl = document.getElementById('btn-label');
+
+    let over = false;
+    if (state.handDetected) {
+        const pad = state.startHoverAt ? 95 : 60;
+        over = isOverElement(btn, screenX, screenY, pad);
+    }
+
+    const now = performance.now();
+    if (over) {
+        state.startLeftAt = 0;
+        if (state.startHoverAt === 0) state.startHoverAt = now;
+        state.startProgress = Math.min(1, (now - state.startHoverAt) / START_HOLD_MS);
+        btn.classList.add('charging');
+        fill.style.width = (state.startProgress * 100) + '%';
+        const remain = Math.ceil((START_HOLD_MS - (now - state.startHoverAt)) / 1000);
+        lbl.textContent = remain > 0 ? `Mantén… ${remain}` : 'Entrando…';
+        if (state.startProgress >= 1) { enterStage(); return; }
+    } else if (state.startHoverAt) {
+        if (state.startLeftAt === 0) state.startLeftAt = now;
+        if (now - state.startLeftAt < START_GRACE_MS) {
+            btn.classList.add('charging');
+            fill.style.width = (state.startProgress * 100) + '%';
+            state.startHoverAt += (now - (state._lastIntroNow || now));
+        } else {
+            state.startHoverAt = 0;
+            state.startLeftAt = 0;
+            state.startProgress = 0;
+            btn.classList.remove('charging');
+            fill.style.width = '0%';
+            lbl.textContent = sharedStream ? 'Mantén la mano aquí' : (lbl.textContent || 'Iniciar');
+        }
+    } else {
+        state.startProgress = 0;
+        btn.classList.remove('charging');
+        fill.style.width = '0%';
+        lbl.textContent = sharedStream ? 'Mantén la mano aquí' : (lbl.textContent || 'Iniciar');
+    }
+    state._lastIntroNow = now;
+
+    refs.globalCursorCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (state.handDetected) drawGlobalCursor(screenX, screenY);
+}
+
+function ensureGlobalCursorSized() {
+    if (!refs.globalCursor) {
+        refs.globalCursor = document.getElementById('global-cursor');
+        refs.globalCursorCtx = refs.globalCursor.getContext('2d');
+    }
+    const dpr = window.devicePixelRatio || 1;
+    const needW = window.innerWidth * dpr;
+    if (refs.globalCursor.width !== needW) {
+        refs.globalCursor.width = window.innerWidth * dpr;
+        refs.globalCursor.height = window.innerHeight * dpr;
+        refs.globalCursor.style.width = window.innerWidth + 'px';
+        refs.globalCursor.style.height = window.innerHeight + 'px';
+        refs.globalCursorCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+}
+
+// ============================================================
+// ENTER STAGE
+// ============================================================
+async function enterStage() {
+    if (appPhase === 'stage') return;
+    appPhase = 'stage';
+
+    document.getElementById('intro').classList.add('hidden');
+    document.getElementById('stage').classList.remove('hidden');
+    await new Promise(r => requestAnimationFrame(r));
+
+    refs.frame = document.getElementById('frame');
+    refs.gridCanvas = document.getElementById('grid-canvas');
+    refs.globalCursor = document.getElementById('global-cursor');
+    refs.globalCursorCtx = refs.globalCursor.getContext('2d');
+    refs.webcam = document.getElementById('webcam');
+    refs.camOverlay = document.getElementById('cam-overlay');
+    refs.camCtx = refs.camOverlay.getContext('2d');
+    refs.status = document.getElementById('status');
+    refs.panelL = document.getElementById('panel-l');
+    refs.panelR = document.getElementById('panel-r');
+    refs.held = document.getElementById('held');
+    refs.heldSub = document.getElementById('held-sub');
+    refs.painted = document.getElementById('painted');
+    refs.total = document.getElementById('total');
+    refs.paintedSub = document.getElementById('painted-sub');
+    refs.flash = document.getElementById('flash');
+    refs.workInfo = document.getElementById('work-info');
+    refs.workTitle = document.getElementById('work-title');
+    refs.workYear = document.getElementById('work-year');
+    refs.workMuseum = document.getElementById('work-museum');
+    refs.workCountry = document.getElementById('work-country');
+
+    refs.chips = {};
+    document.querySelectorAll('.chip').forEach(el => { refs.chips[el.dataset.c] = el; });
+    refs.actions = {};
+    document.querySelectorAll('.action-chip-wrap').forEach(el => { refs.actions[el.dataset.action] = el; });
+
+    state.grid = new Grid(refs.gridCanvas);
+    updateWorkInfo();
+    window.addEventListener('resize', () => { state.grid.resize(); syncCanvasSizes(); });
+    syncCanvasSizes();
+
+    // Mouse fallback
+    let mouseColor = null;
+    document.querySelectorAll('.chip').forEach(el => {
+        el.addEventListener('click', () => {
+            const c = el.dataset.c;
+            mouseColor = (mouseColor === c) ? null : c;
+            document.querySelectorAll('.chip').forEach(x => {
+                x.classList.toggle('hover', x.dataset.c === mouseColor);
+            });
+        });
+    });
+    refs.frame.addEventListener('click', (e) => {
+        if (!mouseColor) return;
+        const r = refs.frame.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width;
+        const y = (e.clientY - r.top) / r.height;
+        const idx = state.grid.cellAt(x, y);
+        if (idx >= 0) state.grid.paint(idx, mouseColor);
+    });
+
+    refs.actions['new'].addEventListener('click', triggerNew);
+    refs.actions['capture'].addEventListener('click', triggerCapture);
+    document.getElementById('cap-close').addEventListener('click', closeCapture);
+    document.getElementById('cap-dl').addEventListener('click', downloadCapture);
+    document.getElementById('cap-overlay').addEventListener('click', (e) => {
+        if (e.target.id === 'cap-overlay') closeCapture();
+    });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCapture(); });
+
+    refs.webcam.srcObject = sharedStream;
+    try { await refs.webcam.play(); } catch (e) {}
+    await waitVideoReady(refs.webcam);
+    buildProcCanvas(refs.webcam);
+    activeVideoEl = refs.webcam;
+
+    if (state.visionReady) {
+        refs.status.textContent = '● Mano detectada';
+        refs.status.className = 'head-status active';
+    } else {
+        refs.status.textContent = '○ Sin cámara';
+        refs.status.className = 'head-status ready';
+    }
+
+    requestAnimationFrame(loop);
+}
+
+function updateWorkInfo() {
+    const w = state.currentWork;
+    if (!w) return;
+    refs.workInfo.classList.remove('show');
+    requestAnimationFrame(() => {
+        refs.workTitle.textContent = w.title;
+        refs.workYear.textContent = w.year;
+        refs.workMuseum.textContent = w.museum;
+        refs.workCountry.textContent = w.country;
+        refs.workInfo.classList.add('show');
+    });
+}
+
+function waitVideoReady(v) {
+    return new Promise(resolve => {
+        if (v.readyState >= 2 && v.videoWidth > 0) { resolve(); return; }
+        let done = false;
+        const check = () => {
+            if (done) return;
+            if (v.videoWidth > 0) { done = true; resolve(); }
+        };
+        v.addEventListener('loadedmetadata', check);
+        v.addEventListener('loadeddata', check);
+        v.addEventListener('canplay', check);
+        setTimeout(() => { if (!done) { done = true; resolve(); } }, 4000);
+    });
+}
+
+function syncCanvasSizes() {
+    const dpr = window.devicePixelRatio || 1;
+    refs.globalCursor.width = window.innerWidth * dpr;
+    refs.globalCursor.height = window.innerHeight * dpr;
+    refs.globalCursor.style.width = window.innerWidth + 'px';
+    refs.globalCursor.style.height = window.innerHeight + 'px';
+    refs.globalCursorCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cr = refs.camOverlay.getBoundingClientRect();
+    refs.camOverlay.width = cr.width * dpr;
+    refs.camOverlay.height = cr.height * dpr;
+    refs.camCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function preprocessFrame() {
+    if (!activeVideoEl) return null;
+    const vw = activeVideoEl.videoWidth;
+    const vh = activeVideoEl.videoHeight;
+    if (!vw || !vh) return null;
+    if (!procCanvas) buildProcCanvas(activeVideoEl);
+    procCtx.filter = 'brightness(1.55) contrast(1.35) saturate(1.1)';
+    procCtx.drawImage(activeVideoEl, 0, 0, procCanvas.width, procCanvas.height);
+    procCtx.filter = 'none';
+    return procCanvas;
+}
+
+async function pumpFrames() {
+    if (!state.visionReady || !hands) { requestAnimationFrame(pumpFrames); return; }
+    if (!mpFrameInFlight && activeVideoEl && activeVideoEl.readyState >= 2 && activeVideoEl.videoWidth > 0) {
+        mpFrameInFlight = true;
+        try {
+            const src = preprocessFrame();
+            if (src) await hands.send({ image: src });
+        } catch (e) {}
+        mpFrameInFlight = false;
+    }
+    requestAnimationFrame(pumpFrames);
+}
+
+function onHandResults(results) {
+    const lm = (results.multiHandLandmarks && results.multiHandLandmarks[0]) || null;
+    if (!lm) {
+        if (performance.now() - state.lastSeenAt > HOLD_AFTER_LOST_MS && state.handClosed) {
+            state.handClosed = false; state.heldColor = null;
+        }
+        state.grabCandidateFrames = 0;
+        cursorHist.length = 0; frozenHist.length = 0;
+        medianBufX.length = 0; medianBufY.length = 0;
+        oeX.reset(); oeY.reset(); smooth.init = false;
+        if (refs.camOverlay) {
+            const cr = refs.camOverlay.getBoundingClientRect();
+            refs.camCtx.clearRect(0, 0, cr.width, cr.height);
+        }
+        return;
+    }
+
+    state.lastSeenAt = performance.now();
+
+    const wrist = lm[0], idxMcp = lm[5], pinkMcp = lm[17], midMcp = lm[9];
+
+    // Hand scale for normalization
+    const knuckleSpan = Math.hypot(pinkMcp.x - idxMcp.x, pinkMcp.y - idxMcp.y);
+    const palmLen = Math.hypot(midMcp.x - wrist.x, midMcp.y - wrist.y);
+    let scaleRef = (knuckleSpan * 1.1 + palmLen * 0.5) / 2;
+    if (!scaleHist.length) for (let i = 0; i < SCALE_HIST_N; i++) scaleHist.push(scaleRef);
+    scaleHist.push(scaleRef); if (scaleHist.length > SCALE_HIST_N) scaleHist.shift();
+    let scaleAvg = 0; for (const s of scaleHist) scaleAvg += s; scaleAvg /= scaleHist.length;
+    state.handScale = scaleAvg;
+
+    // Grab detection: 4-finger curl ratio
+    const tipDistAvg = (
+        Math.hypot(lm[8].x  - wrist.x, lm[8].y  - wrist.y) +
+        Math.hypot(lm[12].x - wrist.x, lm[12].y - wrist.y) +
+        Math.hypot(lm[16].x - wrist.x, lm[16].y - wrist.y) +
+        Math.hypot(lm[20].x - wrist.x, lm[20].y - wrist.y)
+    ) / 4;
+    const mcpDistAvg = (
+        Math.hypot(lm[5].x  - wrist.x, lm[5].y  - wrist.y) +
+        Math.hypot(lm[9].x  - wrist.x, lm[9].y  - wrist.y) +
+        Math.hypot(lm[13].x - wrist.x, lm[13].y - wrist.y) +
+        Math.hypot(lm[17].x - wrist.x, lm[17].y - wrist.y)
+    ) / 4;
+    const grabRatio = mcpDistAvg > 0.001 ? tipDistAvg / mcpDistAvg : 2;
+
+    // RAW palm centroid (5-point average — kills bulk of frame-to-frame noise)
+    const rawX = (wrist.x + idxMcp.x + midMcp.x + lm[13].x + pinkMcp.x) / 5;
+    const rawY = (wrist.y + idxMcp.y + midMcp.y + lm[13].y + pinkMcp.y) / 5;
+
+    // ---- MEDIAN FILTER (3-frame) on the raw centroid ----
+    // This is the single biggest anti-tremor improvement. MediaPipe's hand
+    // model occasionally produces a single bad frame (a 1-2 pixel landmark
+    // jump that has no physical cause). A 3-frame median discards those
+    // outliers entirely — only the middle value of the last 3 samples passes
+    // through. Cost: at most one frame (~33ms) of lag in the worst case.
+    medianBufX.push(rawX); if (medianBufX.length > MEDIAN_N) medianBufX.shift();
+    medianBufY.push(rawY); if (medianBufY.length > MEDIAN_N) medianBufY.shift();
+    if (medianBufX.length === MEDIAN_N) {
+        const sx = [medianBufX[0], medianBufX[1], medianBufX[2]].sort((a,b)=>a-b);
+        const sy = [medianBufY[0], medianBufY[1], medianBufY[2]].sort((a,b)=>a-b);
+        state.targetX = sx[1];
+        state.targetY = sy[1];
+    } else {
+        state.targetX = rawX;
+        state.targetY = rawY;
+    }
+    state.targetGrab = grabRatio;
+
+    const moveDist = Math.hypot(state.targetX - state._prevTX, state.targetY - state._prevTY);
+    state._prevTX = state.targetX; state._prevTY = state.targetY;
+    state.moveSpeed = (state.moveSpeed || 0) * 0.6 + moveDist * 0.4;
+
+    if (grabSmoothed == null) grabSmoothed = grabRatio;
+    grabSmoothed = grabSmoothed * (1 - SMOOTH_GRAB) + grabRatio * SMOOTH_GRAB;
+
+    let desired = state.handClosed;
+    if (grabSmoothed < GRAB_CLOSE) desired = true;
+    else if (grabSmoothed > GRAB_OPEN) desired = false;
+
+    const modalOpen = appPhase === 'stage' &&
+        document.getElementById('cap-overlay') &&
+        document.getElementById('cap-overlay').classList.contains('visible');
+    if (!modalOpen && desired === false && state.handClosed && state.heldColor &&
+        state.moveSpeed > RELEASE_MAX_SPEED) {
+        desired = true;
+    }
+
+    if (desired !== state.handClosed) {
+        if (state.grabCandidate === desired) state.grabCandidateFrames++;
+        else { state.grabCandidate = desired; state.grabCandidateFrames = 1; }
+        const need = desired ? GRAB_CONFIRM_CLOSE : GRAB_CONFIRM_OPEN;
+        if (state.grabCandidateFrames >= need) {
+            state.handClosed = desired;
+            if (desired) {
+                // CIERRE: anclar el agarre en la posición ACTUAL del cursor.
+                // Antes se usaba cursorHist[0] (~4 frames atrás), lo que hacía
+                // que el cursor saltara hacia atrás al cerrar el puño.
+                state.pendingClose = true;
+                state.frozenX = state.cursorX; state.frozenY = state.cursorY;
+                state.frozen = true;
+            } else {
+                // APERTURA: punto de release = posición ACTUAL del cursor
+                // congelado. Antes se usaba frozenHist[0] (~4 frames atrás), lo
+                // que hacía que el cursor saltara hacia atrás al soltar y por
+                // eso el color caía "en otro lado". Ahora no hay salto.
+                state.pendingOpen = true;
+                state.releaseX = state.frozenX; state.releaseY = state.frozenY;
+                state.frozen = false;
+            }
+            state.grabCandidateFrames = 0;
+        }
+    } else {
+        state.grabCandidate = desired; state.grabCandidateFrames = 0;
+    }
+
+    if (!smooth.init) {
+        smooth.x = state.targetX; smooth.y = state.targetY; smooth.grab = grabRatio;
+        smooth.init = true; state.cursorX = smooth.x; state.cursorY = smooth.y;
+    }
+
+    if (refs.camOverlay) drawCamOverlay(lm);
+}
+
+// ============================================================
+// CURSOR SMOOTHING — median pre-filter + One Euro. Eso es todo.
+// No hay predicción (eso era lo que creaba el temblor amplificando el
+// ruido de la velocidad). No hay deadzone artificial (el One Euro al
+// reposo ya suprime el ruido por debajo del píxel). El cursor ES la
+// salida del filtro, directamente, con una transición suave después del
+// freeze para evitar saltos al volver a seguir la mano.
+// ============================================================
+function updateCursorSmoothing() {
+    if (!smooth.init) return;
+
+    const now = performance.now();
+
+    // Calcular la posición FILTRADA actual (la mano "ahora", suavizada).
+    // Necesaria también dentro de los estados de freeze/transición para
+    // mantener el One Euro vivo y para conocer dónde está la mano.
+    let cx = 0.5 + (state.targetX - 0.5) * POINTER_GAIN;
+    let cy = 0.5 + (state.targetY - 0.5) * POINTER_GAIN;
+    cx = cx < 0 ? 0 : (cx > 1 ? 1 : cx);
+    cy = cy < 0 ? 0 : (cy > 1 ? 1 : cy);
+    let fx = oeX.filter(cx, now);
+    let fy = oeY.filter(cy, now);
+    fx = fx < 0 ? 0 : (fx > 1 ? 1 : fx);
+    fy = fy < 0 ? 0 : (fy > 1 ? 1 : fy);
+
+    smooth.grab = smooth.grab * (1 - SMOOTH_GRAB) + state.targetGrab * SMOOTH_GRAB;
+
+    // ESTADO A — Freeze post-release: cursor inmóvil exactamente donde
+    // pintaste, ni un píxel de drift, durante RELEASE_FREEZE_MS.
+    if (state.releaseFreezeUntil > 0) {
+        if (now < state.releaseFreezeUntil) {
+            state.cursorX = state.releaseFreezeX;
+            state.cursorY = state.releaseFreezeY;
+            return;
+        }
+        // Freeze acaba de terminar → arrancar transición suave (estado B).
+        state.releaseFreezeUntil = 0;
+        state.postFreezeStartX = state.cursorX;
+        state.postFreezeStartY = state.cursorY;
+        state.postFreezeUntil = now + POST_FREEZE_MS;
+    }
+
+    // ESTADO B — Transición post-freeze: el cursor se desliza con curva
+    // smoothstep desde el punto donde pintaste hasta donde la mano está
+    // AHORA, en POST_FREEZE_MS. Esto evita el "salto" que veías cuando el
+    // freeze terminaba y el cursor aparecía de golpe en otra parte.
+    if (state.postFreezeUntil > 0) {
+        if (now < state.postFreezeUntil) {
+            const remaining = state.postFreezeUntil - now;
+            const t = 1 - remaining / POST_FREEZE_MS;        // 0 → 1
+            const ease = t * t * (3 - 2 * t);                 // smoothstep
+            state.cursorX = state.postFreezeStartX + (fx - state.postFreezeStartX) * ease;
+            state.cursorY = state.postFreezeStartY + (fy - state.postFreezeStartY) * ease;
+            return;
+        }
+        state.postFreezeUntil = 0;
+        // Caída en seguimiento normal (estado C/D abajo).
+    }
+
+    // ESTADO C — Mano cerrada, transportando un color.
+    // Anchor adaptativo: lento cerca del punto de agarre (precisión),
+    // rápido cuando la mano se mueve lejos (catch-up).
+    if (state.frozen) {
+        const dx = fx - state.frozenX, dy = fy - state.frozenY;
+        const dist = Math.hypot(dx, dy);
+        const t = Math.min(1, dist / ANCHOR_SPEED_REF);
+        const anchor = ANCHOR_MIN + t * (ANCHOR_MAX - ANCHOR_MIN);
+        state.frozenX += dx * anchor;
+        state.frozenY += dy * anchor;
+        state.cursorX = state.frozenX;
+        state.cursorY = state.frozenY;
+        frozenHist.push({ x: state.frozenX, y: state.frozenY });
+        if (frozenHist.length > POS_HIST_N) frozenHist.shift();
+        return;
+    }
+
+    // ESTADO D — Mano abierta, navegando libremente.
+    // El cursor ES la salida del One Euro, sin capas extra. Estable al
+    // reposo (minCutoff bajo), inmediato al movimiento (beta alto).
+    state.cursorX = fx;
+    state.cursorY = fy;
+    cursorHist.push({ x: fx, y: fy });
+    if (cursorHist.length > POS_HIST_N) cursorHist.shift();
+    frozenHist.length = 0;
+}
+
+function drawCamOverlay(lm) {
+    const cr = refs.camOverlay.getBoundingClientRect();
+    const W = cr.width, H = cr.height;
+    refs.camCtx.clearRect(0, 0, W, H);
+    refs.camCtx.save();
+    refs.camCtx.translate(W, 0); refs.camCtx.scale(-1, 1);
+    const color = state.heldColor ? COLORS[state.heldColor] :
+                  (state.handClosed ? COLORS.INK : 'rgba(10,10,10,0.6)');
+    const conn = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+                  [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
+                  [13,17],[17,18],[18,19],[19,20],[0,17]];
+    refs.camCtx.strokeStyle = 'rgba(10,10,10,0.45)'; refs.camCtx.lineWidth = 1;
+    refs.camCtx.beginPath();
+    for (const [a, b] of conn) {
+        refs.camCtx.moveTo(lm[a].x * W, lm[a].y * H);
+        refs.camCtx.lineTo(lm[b].x * W, lm[b].y * H);
+    }
+    refs.camCtx.stroke();
+
+    const cxN = (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5;
+    const cyN = (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 5;
+    refs.camCtx.fillStyle = color;
+    refs.camCtx.beginPath();
+    refs.camCtx.arc(cxN * W, cyN * H, state.handClosed ? 7 : 5, 0, Math.PI * 2);
+    refs.camCtx.fill();
+    refs.camCtx.strokeStyle = 'rgba(255,255,255,0.85)'; refs.camCtx.lineWidth = 1.5;
+    refs.camCtx.beginPath();
+    refs.camCtx.arc(cxN * W, cyN * H, state.handClosed ? 7 : 5, 0, Math.PI * 2);
+    refs.camCtx.stroke();
+
+    refs.camCtx.restore();
+}
+
+// ============================================================
+// ACTIONS
+// ============================================================
+function triggerNew() {
+    state.grid.generate(true);
+    state.heldColor = null;
+    updateWorkInfo();
+    const el = refs.actions['new'];
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 250);
+}
+
+function triggerCapture() {
+    if (!state.grid) return;
+    state.heldColor = null;
+    refs.flash.classList.add('flashing');
+    setTimeout(() => refs.flash.classList.remove('flashing'), 500);
+    const RES = 2048;
+    const off = document.createElement('canvas');
+    off.width = RES; off.height = RES;
+    const offCtx = off.getContext('2d');
+    renderGridToContext(offCtx, RES, RES);
+    const dpr = window.devicePixelRatio || 1;
+    const cap = document.getElementById('cap-canvas');
+    cap.width = 600 * dpr; cap.height = 600 * dpr;
+    const ctx = cap.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(off, 0, 0, cap.width, cap.height);
+    const w = state.currentWork;
+    document.getElementById('cap-base').textContent = w ? `${w.title} (${w.year})` : '—';
+    document.getElementById('cap-worktitle').textContent = w ? w.title : 'Composición Viva';
+    document.getElementById('cap-cells').textContent = state.grid.cells.length;
+    document.getElementById('cap-painted').textContent = state.grid.paintedCount();
+    const d = new Date();
+    const months = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    document.getElementById('cap-date').textContent = `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    refs.lastCaptureUrl = off.toDataURL('image/png');
+    setTimeout(() => { document.getElementById('cap-overlay').classList.add('visible'); }, 280);
+    const el = refs.actions['capture'];
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 250);
+}
+
+function closeCapture() { document.getElementById('cap-overlay').classList.remove('visible'); }
+
+function downloadCapture() {
+    if (!refs.lastCaptureUrl) return;
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    const a = document.createElement('a');
+    a.href = refs.lastCaptureUrl; a.download = `mondrian-${stamp}.png`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+function renderGridToContext(ctx, W, H) {
+    const r = state.grid;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = COLORS.WHITE; ctx.fillRect(0, 0, W, H);
+    const lw = Math.max(4, r.lineWeight * Math.min(W, H));
+    for (const c of r.cells) {
+        ctx.fillStyle = COLORS[c.color] || COLORS.WHITE;
+        ctx.fillRect(c.x * W, c.y * H, c.w * W, c.h * H);
+    }
+    ctx.fillStyle = COLORS.BLACK;
+    for (const v of r.vlines) ctx.fillRect(v * W - lw / 2, 0, lw, H);
+    for (const h of r.hlines) ctx.fillRect(0, h * H - lw / 2, W, lw);
+    ctx.fillRect(0, 0, W, lw); ctx.fillRect(0, H - lw, W, lw);
+    ctx.fillRect(0, 0, lw, H); ctx.fillRect(W - lw, 0, lw, H);
+}
+
+// ============================================================
+// MAIN LOOP
+// ============================================================
+function loop() {
+    if (appPhase !== 'stage') return;
+    requestAnimationFrame(loop);
+
+    const sinceSeen = performance.now() - state.lastSeenAt;
+    state.handDetected = sinceSeen < HOLD_AFTER_LOST_MS;
+    if (state.handDetected) updateCursorSmoothing();
+
+    state.justClosed = state.pendingClose;
+    state.justOpened = state.pendingOpen;
+    state.pendingClose = false; state.pendingOpen = false;
+
+    // Si el usuario vuelve a cerrar la mano durante el freeze o la transición
+    // post-freeze, cancelarlos: el nuevo agarre tiene prioridad sobre la
+    // animación cosmética del release anterior.
+    if (state.justClosed && (state.releaseFreezeUntil || state.postFreezeUntil)) {
+        state.releaseFreezeUntil = 0;
+        state.postFreezeUntil = 0;
+    }
+
+    const mx = state.cursorX, my = state.cursorY;
+    const screenX = mx * window.innerWidth;
+    const screenY = my * window.innerHeight;
+
+    const fr = refs.frame.getBoundingClientRect();
+    const cxFrame = (screenX - fr.left) / fr.width;
+    const cyFrame = (screenY - fr.top) / fr.height;
+    const onCanvas = cxFrame >= 0 && cxFrame <= 1 && cyFrame >= 0 && cyFrame <= 1;
+
+    let hoveredChip = null, hoveredAction = null, hoveredModalBtn = null;
+    const modalVisible = document.getElementById('cap-overlay').classList.contains('visible');
+
+    if (state.handDetected) {
+        if (modalVisible) {
+            const dlEl = document.getElementById('cap-dl');
+            const closeEl = document.getElementById('cap-close');
+            if (isOverElement(dlEl, screenX, screenY, 100)) hoveredModalBtn = 'download';
+            else if (isOverElement(closeEl, screenX, screenY, 100)) hoveredModalBtn = 'close';
+        } else {
+            let bestDist = CHIP_HIT_PX;
+            for (const cname of ['RED', 'BLUE', 'YELLOW', 'BLACK', 'WHITE']) {
+                const el = refs.chips[cname]; if (!el) continue;
+                const dist = distToElement(el, screenX, screenY);
+                if (dist < bestDist) { bestDist = dist; hoveredChip = cname; hoveredAction = null; }
+            }
+            // Hit-test the wrap (chip + label) — generous target since now
+            // the label area is part of the button.
+            for (const aname of ['new', 'capture']) {
+                const el = refs.actions[aname]; if (!el) continue;
+                if (isOverElement(el, screenX, screenY, 20)) {
+                    const dist = distToElement(el, screenX, screenY);
+                    if (dist < bestDist + 80) { bestDist = dist; hoveredAction = aname; hoveredChip = null; }
+                }
+            }
+        }
+    }
+
+    const now = performance.now();
+    if (state.justClosed) {
+        if (modalVisible) {
+            if (hoveredModalBtn && now - state.lastActionAt > COOLDOWN_MS) {
+                state.lastActionAt = now;
+                if (hoveredModalBtn === 'download') downloadCapture();
+                else if (hoveredModalBtn === 'close') closeCapture();
+            }
+        } else if (hoveredChip && !state.heldColor) {
+            state.heldColor = hoveredChip;
+        } else if (hoveredAction && now - state.lastActionAt > COOLDOWN_MS) {
+            state.lastActionAt = now;
+            if (hoveredAction === 'new') triggerNew();
+            else if (hoveredAction === 'capture') triggerCapture();
+        }
+    }
+    if (state.justOpened && state.heldColor) {
+        const rScreenX = state.releaseX * window.innerWidth;
+        const rScreenY = state.releaseY * window.innerHeight;
+        const rcx = (rScreenX - fr.left) / fr.width;
+        const rcy = (rScreenY - fr.top) / fr.height;
+        if (!modalVisible && rcx >= 0 && rcx <= 1 && rcy >= 0 && rcy <= 1) {
+            const idx = state.grid.cellAt(rcx, rcy);
+            if (idx >= 0) state.grid.paint(idx, state.heldColor);
+        }
+        state.releaseFreezeUntil = now + RELEASE_FREEZE_MS;
+        state.releaseFreezeX = state.releaseX;
+        state.releaseFreezeY = state.releaseY;
+        state.cursorX = state.releaseX;
+        state.cursorY = state.releaseY;
+        state.heldColor = null;
+    }
+
+    let hoverIdx = -1;
+    if (state.heldColor && onCanvas) hoverIdx = state.grid.cellAt(cxFrame, cyFrame);
+    state.grid.render(hoverIdx);
+
+    refs.globalCursorCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (state.handDetected) drawGlobalCursor(screenX, screenY);
+
+    document.querySelectorAll('.chip').forEach(el => {
+        const c = el.dataset.c;
+        el.classList.toggle('hover', hoveredChip === c);
+        el.classList.toggle('taken', state.heldColor === c);
+    });
+    document.querySelectorAll('.action-chip-wrap').forEach(el => {
+        el.classList.toggle('hover', hoveredAction === el.dataset.action);
+    });
+    document.getElementById('cap-dl').classList.toggle('hand-hover', hoveredModalBtn === 'download');
+    document.getElementById('cap-close').classList.toggle('hand-hover', hoveredModalBtn === 'close');
+
+    updatePanels();
+    state.justClosed = false; state.justOpened = false;
+}
+
+function isOverElement(el, x, y, radius) {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const halfW = r.width / 2, halfH = r.height / 2;
+    const within = (x >= r.left - radius && x <= r.right + radius &&
+                    y >= r.top - radius && y <= r.bottom + radius);
+    return within && Math.hypot(x - cx, y - cy) < Math.max(radius, Math.max(halfW, halfH) + 10);
+}
+
+function distToElement(el, x, y) {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    return Math.hypot(x - cx, y - cy);
+}
+
+function drawGlobalCursor(x, y) {
+    const ctx = refs.globalCursorCtx;
+    ctx.save();
+    if (state.heldColor) {
+        const c = COLORS[state.heldColor];
+        const grad = ctx.createRadialGradient(x, y, 4, x, y, 48);
+        grad.addColorStop(0, c); grad.addColorStop(0.4, c + 'cc'); grad.addColorStop(1, c + '00');
+        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(x, y, 48, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = COLORS.INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 17, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(10,10,10,0.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 19, 0, Math.PI * 2); ctx.stroke();
+    } else {
+        const closed = state.handClosed;
+        ctx.strokeStyle = 'rgba(10,10,10,0.85)'; ctx.lineWidth = closed ? 3 : 1.8;
+        ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = closed ? COLORS.INK : 'rgba(10,10,10,0.55)'; ctx.lineWidth = closed ? 2.2 : 1.4;
+        ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = closed ? COLORS.INK : 'rgba(10,10,10,0.85)';
+        ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(10,10,10,0.6)'; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x - 19, y); ctx.lineTo(x - 5, y);
+        ctx.moveTo(x + 5, y);  ctx.lineTo(x + 19, y);
+        ctx.moveTo(x, y - 19); ctx.lineTo(x, y - 5);
+        ctx.moveTo(x, y + 5);  ctx.lineTo(x, y + 19);
+        ctx.stroke();
+    }
+    if (appPhase === 'intro' && state.startProgress > 0) {
+        ctx.strokeStyle = COLORS.RED; ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(x, y, 28, -Math.PI/2, -Math.PI/2 + state.startProgress * Math.PI * 2);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+function updatePanels() {
+    const nameMap = { RED: 'Rojo', BLUE: 'Azul', YELLOW: 'Amarillo', BLACK: 'Negro', WHITE: 'Borrar' };
+    refs.panelL.classList.remove('hold-RED', 'hold-BLUE', 'hold-YELLOW', 'hold-BLACK', 'hold-WHITE');
+    if (state.heldColor) {
+        refs.held.textContent = nameMap[state.heldColor];
+        refs.held.style.color = state.heldColor === 'WHITE' ? COLORS.BONE : COLORS[state.heldColor];
+        refs.heldSub.textContent = '● transportando'; refs.heldSub.classList.add('on');
+        refs.panelL.classList.add('hold-' + state.heldColor);
+    } else {
+        refs.held.textContent = '—'; refs.held.style.color = '';
+        refs.heldSub.textContent = '○ ninguno'; refs.heldSub.classList.remove('on');
+    }
+    const p = state.grid.paintedCount(); const t = state.grid.cells.length;
+    refs.painted.textContent = p; refs.total.textContent = t;
+    if (p === 0) {
+        refs.paintedSub.textContent = '○ vacío'; refs.paintedSub.classList.remove('on');
+        refs.panelR.classList.remove('active');
+    } else {
+        refs.paintedSub.textContent = `● ${Math.round((p / t) * 100)}%`;
+        refs.paintedSub.classList.add('on'); refs.panelR.classList.add('active');
+    }
+    if (state.visionReady) {
+        if (state.handDetected) { refs.status.textContent = '● Mano detectada'; refs.status.className = 'head-status active'; }
+        else { refs.status.textContent = '● Esperando manos'; refs.status.className = 'head-status ready'; }
+    }
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+document.getElementById('btn-start').addEventListener('click', () => {
+    if (appPhase === 'intro') enterStage();
+});
+
+window.addEventListener('load', () => {
+    requestCameraEarly();
+});
+</script>
+</body>
+</html>
